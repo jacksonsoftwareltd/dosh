@@ -1,0 +1,188 @@
+# Local regtest network for Dosh: Bitcoin Core, an Ark server (captaind) with its CLN
+# node, LND, Esplora and a CDK Cashu mint backed by LND, so Lightning between the mint
+# and Bark settles for real. Adapted from Noah's regtest stack
+# (https://github.com/smolcars/noah, MIT). Manage it with ./regtest.sh.
+name: dosh-regtest-v2
+
+services:
+  bitcoind:
+    image: bitcoin/bitcoin:32.1
+    command:
+      [
+        "bitcoind",
+        "-regtest",
+        "-printtoconsole",
+        "-rpcbind=0.0.0.0",
+        "-rpcallowip=0.0.0.0/0",
+        "-fallbackfee=0.00001",
+        "-server",
+        "-txindex",
+        "-rpcuser=second",
+        "-rpcpassword=ark",
+      ]
+    volumes:
+      - bitcoind:/home/bitcoin/.bitcoin
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "bitcoin-cli -regtest -rpcuser=second -rpcpassword=ark -rpcconnect=127.0.0.1 getblockchaininfo || exit 1",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bark-server-db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./postgres-initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The Ark server's Lightning node (with the hold-invoice plugin Bark needs).
+  cln:
+    image: niteshbalusu/bark-cln:latest
+    restart: on-failure
+    volumes:
+      - bitcoind:/root/.bitcoin
+      - cln:/root/.lightning
+    depends_on:
+      bitcoind:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  captaind:
+    image: secondark/captaind:0.9.3
+    restart: on-failure
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        [ -f /data/captaind/mnemonic ] || captaind --config /data/captaind/captaind.toml create
+        exec captaind --config /data/captaind/captaind.toml start
+    volumes:
+      - captaind:/data/captaind
+      - ./captaind.toml:/data/captaind/captaind.toml:ro
+      - cln:/data/cln:ro
+    ports:
+      - "127.0.0.1:3535:3535"
+    depends_on:
+      bitcoind:
+        condition: service_healthy
+      cln:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+  watchmand:
+    image: secondark/captaind:0.9.3
+    restart: on-failure
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until [ -f /data/captaind/mnemonic ]; do sleep 1; done
+        exec watchmand --config /data/captaind/watchmand.toml start
+    volumes:
+      - captaind:/data/captaind
+      - ./watchmand.toml:/data/captaind/watchmand.toml:ro
+    depends_on:
+      bitcoind:
+        condition: service_healthy
+      captaind:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+  # The Cashu mint's Lightning node, with a channel to CLN.
+  lnd:
+    image: lightninglabs/lnd:v0.22.0-beta
+    restart: on-failure
+    command:
+      [
+        "--bitcoin.regtest",
+        "--bitcoin.node=bitcoind",
+        "--bitcoind.rpcpolling",
+        "--bitcoind.rpchost=bitcoind:18443",
+        "--bitcoind.rpcuser=second",
+        "--bitcoind.rpcpass=ark",
+        "--debuglevel=info",
+        "--noseedbackup",
+        "--tlsextradomain=lnd",
+        "--rpclisten=0.0.0.0:10009",
+      ]
+    volumes:
+      - lnd:/root/.lnd
+    depends_on:
+      bitcoind:
+        condition: service_healthy
+
+  electrs:
+    image: mempool/electrs:latest
+    restart: on-failure
+    command:
+      [
+        "--network=regtest",
+        "--daemon-rpc-addr=bitcoind:18443",
+        "--cookie=second:ark",
+        "--http-addr=0.0.0.0:3002",
+        "--electrum-rpc-addr=0.0.0.0:50001",
+        "--cors=*",
+      ]
+    volumes:
+      - bitcoind:/root/.bitcoin:ro
+    ports:
+      - "127.0.0.1:3002:3002"
+    depends_on:
+      bitcoind:
+        condition: service_healthy
+
+  mintd:
+    image: cashubtc/mintd:0.18.9
+    restart: on-failure
+    environment:
+      # Well-known BIP-39 test mnemonic: regtest only, never use it for real funds.
+      CDK_MINTD_MNEMONIC: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    entrypoint: ["/bin/sh", "-c"]
+    # mintd 0.18 imports its config into its database once; later edits need `config apply`.
+    command:
+      - |
+        cdk-mintd --work-dir /data config show >/dev/null 2>&1 ||
+          cdk-mintd --work-dir /data config init --new-mint --file /config/mint.toml
+        exec cdk-mintd --work-dir /data
+    volumes:
+      - mintd:/data
+      - ./mint.toml:/config/mint.toml:ro
+      - lnd:/lnd:ro
+    ports:
+      - "127.0.0.1:8085:8085"
+    depends_on:
+      lnd:
+        condition: service_started
+
+  # Payer wallet CLI, run on demand: ./regtest.sh bark <args>
+  bark:
+    image: secondark/bark:0.9.3
+    entrypoint: []
+    profiles: ["tools"]
+    volumes:
+      - bark:/root
+    depends_on:
+      captaind:
+        condition: service_started
+
+volumes:
+  bitcoind:
+  postgres:
+  cln:
+  captaind:
+  lnd:
+  mintd:
+  bark:

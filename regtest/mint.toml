@@ -1,0 +1,37 @@
+# CDK mintd 0.18 config, imported once by `config init`; later edits need
+# `docker compose exec mintd cdk-mintd --work-dir /data config apply --file /config/mint.toml`.
+[info]
+url = "http://127.0.0.1:8085/"
+listen_host = "0.0.0.0"
+listen_port = 8085
+mnemonic = "env:CDK_MINTD_MNEMONIC"
+# Same input fee as testnut, so Dosh's fee handling gets exercised.
+input_fee_ppk = 100
+
+[info.quote_ttl]
+mint_ttl = 600
+melt_ttl = 120
+
+[mint_info]
+name = "Dosh regtest mint"
+description = "Local regtest mint for Dosh development. Not real sats."
+
+[database]
+engine = "sqlite"
+
+[payment_backend]
+backend = "lnd"
+min_mint = 1
+max_mint = 500000
+min_melt = 1
+max_melt = 500000
+
+[onchain]
+onchain_backend = "none"
+
+[lnd]
+address = "https://lnd:10009"
+cert_file = "/lnd/tls.cert"
+macaroon_file = "/lnd/data/chain/bitcoin/regtest/admin.macaroon"
+fee_percent = 0.02
+reserve_fee_min = 2
