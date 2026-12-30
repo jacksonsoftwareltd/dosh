@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-If you discover a security vulnerability in Dosh — especially anything affecting wallet keys, recovery phrases, payment verification, NFC/Cashu ecash handling, or funds safety — **please do not open a public GitHub issue or pull request**.
+If you discover a security vulnerability in Dosh - especially anything affecting wallet keys, recovery phrases, payment verification, NFC/Cashu ecash handling, or funds safety - **please do not open a public GitHub issue or pull request**.
 
 Report it privately using either of these methods:
 

@@ -6,7 +6,7 @@ Contributions are welcome via pull requests.
 
 - For bug fixes, documentation improvements or small changes, open a pull request directly.
 - For larger changes (new payment rails, wallet or custody behaviour, UI architecture), open an issue first to discuss the approach.
-- For security vulnerabilities, **do not** open a public issue or pull request — see [SECURITY.md](SECURITY.md).
+- For security vulnerabilities, **do not** open a public issue or pull request - see [SECURITY.md](SECURITY.md).
 
 ## Development workflow
 
