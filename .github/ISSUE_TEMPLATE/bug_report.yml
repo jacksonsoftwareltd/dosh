@@ -1,0 +1,54 @@
+name: Bug report
+description: Report a bug in Dosh
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security notice:** If this issue affects wallet keys, payment verification, or funds safety, please [report it privately](https://github.com/jacksonsoftwareltd/dosh/security/advisories/new) instead.
+        Never post BIP-39 recovery phrases, private keys, or wallet backups.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start a charge for ...
+        2. Tap / scan with ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: dropdown
+    id: flavor
+    attributes:
+      label: Build flavour
+      options:
+        - signet
+        - regtest
+        - mainnet
+        - Unknown
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device & Android version
+      placeholder: e.g. SUNMI P2 / Pixel 7, Android 14
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Optional `adb logcat` output (check that no sensitive data is included).
+      render: shell

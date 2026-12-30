@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest a feature or improvement for Dosh
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What merchant or payment workflow would this improve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you envision this working.
+    validations:
+      required: true
+  - type: textarea
+    id: considerations
+    attributes:
+      label: Payment, custody, or UX considerations
+      description: Any trade-offs around self-custody, NFC, offline behaviour, or hardware support.

@@ -5,6 +5,9 @@ Sales settle into a self-custodial [Bark](https://second.tech/docs) (Ark) wallet
 terminal. Cashu ecash is optional and treated as a custodial fallback that is swept back
 to Bark.
 
+> **Early-stage software:** Dosh has not been independently audited, and mainnet hardening
+> and release signing are still in progress. Use the `signet` or `regtest` flavours for testing.
+
 ## Payment methods
 
 | Method | How the customer pays | Custody |
@@ -135,6 +138,11 @@ app/src/main/java/uk/co/jacksonsoftware/dosh/
 - [Noah](https://github.com/smolcars/noah) (MIT): reference for Bark wallet configuration; the
   regtest network and Ark server config are adapted from Noah's
 - SUNMI printer library
+
+## Contributing & security
+
+Contributions are welcome via pull requests — see [CONTRIBUTING.md](CONTRIBUTING.md).
+To report a security vulnerability privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 
